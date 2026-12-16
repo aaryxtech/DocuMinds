@@ -6,7 +6,7 @@ import { parseApiResponse } from './apiClient';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 const MAX_TRANSPORT_CHARS = 96000;
-const RAW_AUDIO_DIRECT_LIMIT_BYTES = 16 * 1024 * 1024;
+const RAW_AUDIO_DIRECT_LIMIT_BYTES = 3.5 * 1024 * 1024;
 const AUDIO_CHUNK_SECONDS = 90;
 
 export interface ExtractedDocumentPayload {

@@ -30,7 +30,7 @@ export async function parseApiResponse<T>(res: Response): Promise<T> {
     lower.includes('cannot post /api')
   ) {
     throw new Error(
-      'This URL is serving static files only (no Node backend running for /api/analyze, HTTP 404). Open the live full-stack preview or publish to Cloud Run (npm start) with OPENROUTER_API_KEY configured.'
+      'The /api/analyze serverless function returned HTTP 404. Ensure api/analyze.ts and vercel.json are deployed on Vercel with OPENROUTER_API_KEY configured.'
     );
   }
 
