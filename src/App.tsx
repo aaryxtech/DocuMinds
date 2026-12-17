@@ -16,6 +16,8 @@ import {
   Folder,
   Settings,
   Download,
+  ArrowLeft,
+  ArrowRight,
 } from 'lucide-react';
 import {
   AnalysisMode,
@@ -62,19 +64,74 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function parseSectionFromLocation(): NavSection {
+  try {
+    const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+    if (hash === 'history' || hash === 'library' || hash === 'settings' || hash === 'home') {
+      return hash;
+    }
+    const pathSeg = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (pathSeg === 'history' || pathSeg === 'library' || pathSeg === 'settings') {
+      return pathSeg;
+    }
+  } catch {
+    // ignore URL access errors
+  }
+  return 'home';
+}
+
 export default function App() {
-  const [navStack, setNavStack] = useState<NavSection[]>(['home']);
+  const [navStack, setNavStack] = useState<NavSection[]>(() => {
+    const initial = parseSectionFromLocation();
+    return initial === 'home' ? ['home'] : ['home', initial];
+  });
+  const [forwardStack, setForwardStack] = useState<NavSection[]>([]);
   const activeNav = navStack[navStack.length - 1];
+  const canGoBack = navStack.length > 1 || activeNav !== 'home';
+  const canGoForward = forwardStack.length > 0;
+
+  const syncUrl = (section: NavSection, replace = false) => {
+    try {
+      const nextUrl = section === 'home' ? '/' : `/${section}`;
+      if (window.location.pathname !== nextUrl) {
+        if (replace) {
+          window.history.replaceState({ section }, '', nextUrl);
+        } else {
+          window.history.pushState({ section }, '', nextUrl);
+        }
+      }
+    } catch {
+      // ignore history API errors in sandboxed frames
+    }
+  };
 
   const navigateTo = (section: NavSection) => {
-    setNavStack((prev) => {
-      if (prev[prev.length - 1] === section) return prev;
-      return [...prev, section];
-    });
+    if (activeNav === section) return;
+    setNavStack((prev) => [...prev, section]);
+    setForwardStack([]);
+    syncUrl(section);
   };
 
   const goBack = () => {
-    setNavStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : ['home']));
+    if (navStack.length > 1) {
+      const current = navStack[navStack.length - 1];
+      const nextStack = navStack.slice(0, -1);
+      setNavStack(nextStack);
+      setForwardStack((prev) => [current, ...prev]);
+      syncUrl(nextStack[nextStack.length - 1]);
+    } else if (activeNav !== 'home') {
+      setForwardStack((prev) => [activeNav, ...prev]);
+      setNavStack(['home']);
+      syncUrl('home');
+    }
+  };
+
+  const goForward = () => {
+    if (forwardStack.length === 0) return;
+    const [nextSection, ...rest] = forwardStack;
+    setForwardStack(rest);
+    setNavStack((prev) => [...prev, nextSection]);
+    syncUrl(nextSection);
   };
   const [documents, setDocuments] = useState<StoredDocument[]>(() =>
     loadFromStorage<StoredDocument[]>(STORAGE_DOCS_KEY, [])
@@ -116,6 +173,38 @@ export default function App() {
 
   const activeDocument =
     documents.find((d) => d.id === activeDocumentId) || null;
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const target = parseSectionFromLocation();
+      setNavStack((prev) => {
+        if (prev[prev.length - 1] === target) return prev;
+        return target === 'home' ? ['home'] : ['home', target];
+      });
+    };
+
+    const handleGlobalKeys = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && searchOpen) {
+        setSearchOpen(false);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goBack();
+      } else if (e.altKey && e.key === 'ArrowRight') {
+        e.preventDefault();
+        goForward();
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('keydown', handleGlobalKeys);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('keydown', handleGlobalKeys);
+    };
+  });
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -343,7 +432,7 @@ export default function App() {
     if (!analysisResult) return;
     const cleanBody = formatCleanPlainText(analysisResult.answer);
     const fullText = [
-      `DocuMind — ${analysisResult.mode.toUpperCase()}`,
+      `DocuMinds — ${analysisResult.mode.toUpperCase()}`,
       `Document: ${analysisResult.documentName}`,
       `Query: ${analysisResult.prompt}`,
       '',
@@ -355,7 +444,7 @@ export default function App() {
       .replace(/[^a-zA-Z0-9_-]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .toLowerCase();
-    const fileName = `documind-${analysisResult.mode}${safeBase ? `-${safeBase}` : ''}.txt`;
+    const fileName = `documinds-${analysisResult.mode}${safeBase ? `-${safeBase}` : ''}.txt`;
 
     const blob = new Blob([fullText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -398,7 +487,7 @@ export default function App() {
           >
             <SidebarBrandMark className="h-[28px] w-[28px] sm:h-[30px] sm:w-[30px]" />
             <span className="font-display text-[15.5px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-white whitespace-nowrap sm:text-[16px]">
-              DocuMind
+              DocuMinds
             </span>
           </button>
 
@@ -442,15 +531,49 @@ export default function App() {
               {menuOpen && (
                 <nav
                   aria-label="Floating navigation"
-                  className="absolute top-11 right-0 z-40 w-48 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_14px_38px_-10px_rgba(15,23,42,0.18)] backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/95"
+                  className="absolute top-11 right-0 z-40 w-56 rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-[0_14px_38px_-10px_rgba(15,23,42,0.18)] backdrop-blur-md dark:border-slate-700/90 dark:bg-slate-900/95"
                 >
+                  {(canGoBack || canGoForward) && (
+                    <div className="mb-1 flex items-center gap-1 border-b border-slate-100 pb-1.5 dark:border-slate-800">
+                      <button
+                        type="button"
+                        disabled={!canGoBack}
+                        onClick={() => {
+                          goBack();
+                          setMenuOpen(false);
+                        }}
+                        className="flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#334155] transition-colors hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Back</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!canGoForward}
+                        onClick={() => {
+                          goForward();
+                          setMenuOpen(false);
+                        }}
+                        className="flex min-h-[34px] flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[#334155] transition-colors hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        <span>Forward</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+
                   {(
                     [
                       { id: 'home', label: 'Home', icon: Home },
-                      { id: 'history', label: 'History', icon: History },
-                      { id: 'library', label: 'Library', icon: Folder },
+                      { id: 'history', label: 'History', icon: History, count: history.length },
+                      { id: 'library', label: 'Library', icon: Folder, count: documents.length },
                       { id: 'settings', label: 'Settings', icon: Settings },
-                    ] as const
+                    ] as Array<{
+                      id: NavSection;
+                      label: string;
+                      icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+                      count?: number;
+                    }>
                   ).map((item) => {
                     const Icon = item.icon;
                     const isActive = activeNav === item.id;
@@ -462,17 +585,46 @@ export default function App() {
                           navigateTo(item.id);
                           setMenuOpen(false);
                         }}
-                        className={`flex min-h-[42px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                        className={`flex min-h-[42px] w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-[13.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                           isActive
                             ? 'bg-blue-50 font-semibold text-[#1C6BFF] dark:bg-blue-950/60 dark:text-blue-400'
                             : 'font-medium text-[#334155] hover:bg-slate-100/80 hover:text-[#0F172A] dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white'
                         }`}
                       >
-                        <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={isActive ? 2.1 : 1.75} />
-                        <span className="whitespace-nowrap">{item.label}</span>
+                        <span className="flex items-center gap-3">
+                          <Icon
+                            className="h-[17px] w-[17px] shrink-0"
+                            strokeWidth={isActive ? 2.1 : 1.75}
+                          />
+                          <span className="whitespace-nowrap">{item.label}</span>
+                        </span>
+                        {typeof item.count === 'number' && item.count > 0 && (
+                          <span className="font-mono-tabular rounded-full bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold text-[#475569] dark:bg-slate-800 dark:text-slate-300">
+                            {item.count}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
+
+                  <div className="mt-1 border-t border-slate-100 pt-1 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setSearchOpen(true);
+                      }}
+                      className="flex min-h-[40px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13.5px] font-medium text-[#334155] transition-colors hover:bg-slate-100/80 hover:text-[#0F172A] dark:text-slate-300 dark:hover:bg-slate-800/70 dark:hover:text-white"
+                    >
+                      <span className="flex items-center gap-3">
+                        <Search className="h-[16px] w-[16px] shrink-0" strokeWidth={1.85} />
+                        <span>Search</span>
+                      </span>
+                      <span className="font-mono-tabular text-[10.5px] text-[#64748B] dark:text-slate-400">
+                        ⌘K
+                      </span>
+                    </button>
+                  </div>
                 </nav>
               )}
             </div>
@@ -490,7 +642,7 @@ export default function App() {
               <h1 className="mt-2 font-display text-[38px] font-bold leading-[1.06] tracking-[-0.03em] sm:mt-2.5 sm:text-[50px] md:text-[54px]">
                 <span className="text-[#0B1221] dark:text-white">Docu</span>
                 <span className="bg-gradient-to-r from-[#1A65FF] to-[#2B7AFF] bg-clip-text text-transparent">
-                  Mind
+                  Minds
                 </span>
               </h1>
 
@@ -717,6 +869,19 @@ export default function App() {
                     <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:gap-1.5">
                       <button
                         type="button"
+                        onClick={() => {
+                          setAnalysisResult(null);
+                          if (navStack.length > 1) {
+                            goBack();
+                          }
+                        }}
+                        className="flex min-h-[40px] items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-[#334155] shadow-2xs transition-colors hover:border-[#1C6BFF] hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 sm:min-h-[36px] sm:rounded-lg sm:py-1.5"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Back</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => void handleCopyAnswer()}
                         className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-[#334155] shadow-2xs transition-colors hover:border-[#1C6BFF] hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-blue-500 sm:min-h-[36px] sm:flex-initial sm:rounded-lg sm:py-1.5"
                       >
@@ -768,6 +933,8 @@ export default function App() {
           {activeNav === 'history' && (
             <HistoryView
               history={history}
+              libraryCount={documents.length}
+              canGoForward={canGoForward}
               onOpenItem={(item) => {
                 if (item.documentId) {
                   setActiveDocumentId(item.documentId);
@@ -785,12 +952,16 @@ export default function App() {
               }
               onGoHome={() => navigateTo('home')}
               onBack={goBack}
+              onForward={goForward}
+              onNavigate={navigateTo}
             />
           )}
 
           {activeNav === 'library' && (
             <LibraryView
               documents={documents}
+              historyCount={history.length}
+              canGoForward={canGoForward}
               activeDocumentId={activeDocumentId}
               onSelectDocument={(doc) => {
                 setActiveDocumentId(doc.id);
@@ -805,12 +976,17 @@ export default function App() {
               }}
               onTriggerUpload={() => fileInputRef.current?.click()}
               onBack={goBack}
+              onForward={goForward}
+              onNavigate={navigateTo}
             />
           )}
 
           {activeNav === 'settings' && (
             <SettingsView
               settings={settings}
+              historyCount={history.length}
+              libraryCount={documents.length}
+              canGoForward={canGoForward}
               onUpdateSettings={(patch) =>
                 setSettings((prev) => ({ ...prev, ...patch }))
               }
@@ -820,9 +996,43 @@ export default function App() {
                 setActiveDocumentId(null);
               }}
               onBack={goBack}
+              onForward={goForward}
+              onNavigate={navigateTo}
             />
           )}
         </div>
+
+        {/* Subtle Footer Quick-Navigation Bar */}
+        <footer className="relative z-20 mt-auto flex w-full shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-4 pt-2 pb-4 text-xs text-[#64748B] dark:text-slate-400">
+          {(
+            [
+              { id: 'home', label: 'Home' },
+              { id: 'history', label: 'History' },
+              { id: 'library', label: 'Library' },
+              { id: 'settings', label: 'Settings' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigateTo(item.id)}
+              className={`rounded-md px-1.5 py-1 transition-colors hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 whitespace-nowrap ${
+                activeNav === item.id
+                  ? 'font-semibold text-[#1C6BFF] dark:text-blue-400'
+                  : 'font-medium'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            className="rounded-md px-1.5 py-1 font-medium transition-colors hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 whitespace-nowrap"
+          >
+            Search
+          </button>
+        </footer>
       </main>
 
       <SearchModal

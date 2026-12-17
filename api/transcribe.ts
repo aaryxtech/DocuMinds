@@ -112,7 +112,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
         'HTTP-Referer': referer,
-        'X-Title': 'DocuMind',
+        'X-Title': 'DocuMinds',
       },
       body: JSON.stringify({
         model: OPENROUTER_AUDIO_MODEL,

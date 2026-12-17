@@ -168,7 +168,7 @@ async function transcribeAudioBase64WithOpenRouter(
       'Content-Type': 'application/json',
       Authorization: `Bearer ${openRouterApiKey}`,
       'HTTP-Referer': referer,
-      'X-Title': 'DocuMind',
+      'X-Title': 'DocuMinds',
     },
     body: JSON.stringify({
       model: 'google/gemini-2.5-flash-lite',
@@ -238,7 +238,7 @@ async function callOpenRouterWithFallback(
           'Content-Type': 'application/json',
           Authorization: `Bearer ${openRouterApiKey}`,
           'HTTP-Referer': referer,
-          'X-Title': 'DocuMind',
+          'X-Title': 'DocuMinds',
         },
         body: JSON.stringify({
           model,
@@ -338,7 +338,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse): Promis
     const openRouterApiKey = getOpenRouterApiKey();
 
     const systemInstruction = [
-      'You are DocuMind, a precise and helpful AI Document Assistant.',
+      'You are DocuMinds, a precise and helpful AI Document Assistant.',
       MODE_INSTRUCTIONS[mode] || MODE_INSTRUCTIONS.chat,
       depth === 'concise'
         ? 'Keep your response crisp and scannable using short sections and clean bullet points.'

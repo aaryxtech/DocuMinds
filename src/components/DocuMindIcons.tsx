@@ -140,14 +140,14 @@ export function SidebarBrandMark({ className = 'w-7 h-7' }: { className?: string
       {transparentSrc ? (
         <img
           src={transparentSrc}
-          alt="DocuMind logo"
+          alt="DocuMinds logo"
           referrerPolicy="no-referrer"
           className="h-full w-full object-contain select-none pointer-events-none dark:brightness-125"
         />
       ) : (
         <img
           src={DOCUMIND_LOGO_SRC}
-          alt="DocuMind logo"
+          alt="DocuMinds logo"
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover mix-blend-multiply select-none pointer-events-none"
           style={{
@@ -168,14 +168,14 @@ export function HeroDocSparkleIcon({ className = 'w-16 h-16' }: { className?: st
       {transparentSrc ? (
         <img
           src={transparentSrc}
-          alt="DocuMind logo"
+          alt="DocuMinds logo"
           referrerPolicy="no-referrer"
           className="h-full w-full object-contain select-none pointer-events-none dark:brightness-125"
         />
       ) : (
         <img
           src={DOCUMIND_LOGO_SRC}
-          alt="DocuMind logo"
+          alt="DocuMinds logo"
           referrerPolicy="no-referrer"
           className="h-full w-full object-cover mix-blend-multiply select-none pointer-events-none"
           style={{

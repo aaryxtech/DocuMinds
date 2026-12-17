@@ -4,6 +4,8 @@ import {
   Trash2,
   ArrowUpRight,
   ArrowLeft,
+  ArrowRight,
+  ChevronRight,
   Clock,
   FolderOpen,
   Search,
@@ -11,8 +13,12 @@ import {
   Sun,
   Moon,
   Sparkles,
+  Home,
+  History,
+  Folder,
+  Settings,
 } from 'lucide-react';
-import { AppSettings, HistoryItem, StoredDocument } from '../types';
+import { AppSettings, HistoryItem, NavSection, StoredDocument } from '../types';
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -29,31 +35,157 @@ export function formatDateTime(ts: number): string {
   }).format(new Date(ts));
 }
 
+interface PageNavigationBarProps {
+  currentSection: Exclude<NavSection, 'home'>;
+  currentTitle: string;
+  historyCount: number;
+  libraryCount: number;
+  canGoForward: boolean;
+  onBack: () => void;
+  onForward: () => void;
+  onNavigate: (section: NavSection) => void;
+}
+
+function PageNavigationBar({
+  currentSection,
+  currentTitle,
+  historyCount,
+  libraryCount,
+  canGoForward,
+  onBack,
+  onForward,
+  onNavigate,
+}: PageNavigationBarProps) {
+  const navItems: Array<{
+    id: NavSection;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    count?: number;
+  }> = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'history', label: 'History', icon: History, count: historyCount },
+    { id: 'library', label: 'Library', icon: Folder, count: libraryCount },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ];
+
+  return (
+    <div className="mb-5 flex flex-col gap-3">
+      {/* Top Row: Back / Forward + Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#334155] shadow-xs transition-colors hover:bg-white hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onForward}
+            disabled={!canGoForward}
+            aria-label="Go forward"
+            className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full border border-slate-200/90 bg-white/95 px-2.5 py-1.5 text-xs font-medium text-[#334155] shadow-xs transition-colors hover:bg-white hover:text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:text-white"
+          >
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1 text-xs text-[#64748B] dark:text-slate-400"
+        >
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            className="rounded px-1.5 py-1 font-medium hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            Home
+          </button>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-60" />
+          <span className="font-semibold text-[#0F172A] dark:text-white">
+            {currentTitle}
+          </span>
+        </nav>
+      </div>
+
+      {/* Quick Page Switcher Tabs */}
+      <nav
+        aria-label="Page navigation"
+        className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = item.id === currentSection;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onNavigate(item.id)}
+              className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                active
+                  ? 'bg-[#1C6BFF] text-white shadow-xs'
+                  : 'border border-slate-200/90 bg-white/85 text-[#475569] hover:bg-white hover:text-[#0F172A] dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300 dark:hover:text-white'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span>{item.label}</span>
+              {typeof item.count === 'number' && item.count > 0 && (
+                <span
+                  className={`font-mono-tabular rounded-full px-1.5 py-0.2 text-[10.5px] ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-[#475569] dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {item.count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
 interface HistoryViewProps {
   history: HistoryItem[];
+  libraryCount: number;
+  canGoForward: boolean;
   onOpenItem: (item: HistoryItem) => void;
   onDeleteItem: (id: string) => void;
   onGoHome: () => void;
   onBack: () => void;
+  onForward: () => void;
+  onNavigate: (section: NavSection) => void;
 }
 
 export function HistoryView({
   history,
+  libraryCount,
+  canGoForward,
   onOpenItem,
   onDeleteItem,
   onGoHome,
   onBack,
+  onForward,
+  onNavigate,
 }: HistoryViewProps) {
   return (
     <div className="mx-auto flex w-full max-w-[820px] flex-col px-4 py-6 sm:px-8 sm:py-10">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-4 inline-flex min-h-[38px] w-fit items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-[#334155] shadow-xs transition-colors hover:bg-white hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:text-white"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back</span>
-      </button>
+      <PageNavigationBar
+        currentSection="history"
+        currentTitle="History"
+        historyCount={history.length}
+        libraryCount={libraryCount}
+        canGoForward={canGoForward}
+        onBack={onBack}
+        onForward={onForward}
+        onNavigate={onNavigate}
+      />
 
       <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -146,31 +278,41 @@ export function HistoryView({
 
 interface LibraryViewProps {
   documents: StoredDocument[];
+  historyCount: number;
+  canGoForward: boolean;
   activeDocumentId: string | null;
   onSelectDocument: (doc: StoredDocument) => void;
   onDeleteDocument: (id: string) => void;
   onTriggerUpload: () => void;
   onBack: () => void;
+  onForward: () => void;
+  onNavigate: (section: NavSection) => void;
 }
 
 export function LibraryView({
   documents,
+  historyCount,
+  canGoForward,
   activeDocumentId,
   onSelectDocument,
   onDeleteDocument,
   onTriggerUpload,
   onBack,
+  onForward,
+  onNavigate,
 }: LibraryViewProps) {
   return (
     <div className="mx-auto flex w-full max-w-[820px] flex-col px-4 py-6 sm:px-8 sm:py-10">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-4 inline-flex min-h-[38px] w-fit items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-[#334155] shadow-xs transition-colors hover:bg-white hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:text-white"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back</span>
-      </button>
+      <PageNavigationBar
+        currentSection="library"
+        currentTitle="Library"
+        historyCount={historyCount}
+        libraryCount={documents.length}
+        canGoForward={canGoForward}
+        onBack={onBack}
+        onForward={onForward}
+        onNavigate={onNavigate}
+      />
 
       <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -264,36 +406,48 @@ export function LibraryView({
 
 interface SettingsViewProps {
   settings: AppSettings;
+  historyCount: number;
+  libraryCount: number;
+  canGoForward: boolean;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onClearHistory: () => void;
   onClearLibrary: () => void;
   onBack: () => void;
+  onForward: () => void;
+  onNavigate: (section: NavSection) => void;
 }
 
 export function SettingsView({
   settings,
+  historyCount,
+  libraryCount,
+  canGoForward,
   onUpdateSettings,
   onClearHistory,
   onClearLibrary,
   onBack,
+  onForward,
+  onNavigate,
 }: SettingsViewProps) {
   return (
     <div className="mx-auto flex w-full max-w-[680px] flex-col px-4 py-6 sm:px-8 sm:py-10">
-      <button
-        type="button"
-        onClick={onBack}
-        className="mb-4 inline-flex min-h-[38px] w-fit items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1.5 text-xs font-medium text-[#334155] shadow-xs transition-colors hover:bg-white hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-300 dark:hover:text-white"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        <span>Back</span>
-      </button>
+      <PageNavigationBar
+        currentSection="settings"
+        currentTitle="Settings"
+        historyCount={historyCount}
+        libraryCount={libraryCount}
+        canGoForward={canGoForward}
+        onBack={onBack}
+        onForward={onForward}
+        onNavigate={onNavigate}
+      />
 
       <div className="mb-6">
         <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-white sm:text-2xl">
           Settings
         </h1>
         <p className="mt-1 text-sm text-[#64748B] dark:text-slate-400">
-          Customize your DocuMind workspace preferences and local storage.
+          Customize your DocuMinds workspace preferences and local storage.
         </p>
       </div>
 

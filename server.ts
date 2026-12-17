@@ -96,7 +96,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`DocuMind dev server running at http://localhost:${PORT}`);
+    console.log(`DocuMinds dev server running at http://localhost:${PORT}`);
   });
 }
 

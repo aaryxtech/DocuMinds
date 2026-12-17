@@ -19,7 +19,7 @@ export async function parseApiResponse<T>(res: Response): Promise<T> {
     lower.includes('payload too large')
   ) {
     throw new Error(
-      'File request was too large for the server proxy. Please re-upload the file so DocuMind extracts its text locally before sending.'
+      'File request was too large for the server proxy. Please re-upload the file so DocuMinds extracts its text locally before sending.'
     );
   }
 
