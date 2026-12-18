@@ -17,6 +17,10 @@ import {
   History,
   Folder,
   Settings,
+  Info,
+  ShieldCheck,
+  Zap,
+  BarChart3,
 } from 'lucide-react';
 import { AppSettings, HistoryItem, NavSection, StoredDocument } from '../types';
 
@@ -66,6 +70,8 @@ function PageNavigationBar({
     { id: 'history', label: 'History', icon: History, count: historyCount },
     { id: 'library', label: 'Library', icon: Folder, count: libraryCount },
     { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'about', label: 'About Us', icon: Info },
+    { id: 'privacy', label: 'Privacy Policy', icon: ShieldCheck },
   ];
 
   return (
@@ -579,6 +585,170 @@ export function SettingsView({
               Clear Library
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface StaticPageProps {
+  historyCount: number;
+  libraryCount: number;
+  canGoForward: boolean;
+  onBack: () => void;
+  onForward: () => void;
+  onNavigate: (section: NavSection) => void;
+  onGoHome: () => void;
+}
+
+export function AboutView({
+  historyCount,
+  libraryCount,
+  canGoForward,
+  onBack,
+  onForward,
+  onNavigate,
+  onGoHome,
+}: StaticPageProps) {
+  return (
+    <div className="mx-auto flex w-full max-w-[780px] flex-col px-4 py-6 sm:px-8 sm:py-10">
+      <PageNavigationBar
+        currentSection="about"
+        currentTitle="About Us"
+        historyCount={historyCount}
+        libraryCount={libraryCount}
+        canGoForward={canGoForward}
+        onBack={onBack}
+        onForward={onForward}
+        onNavigate={onNavigate}
+      />
+
+      <div className="mb-6">
+        <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-white sm:text-2xl">
+          About DocuMinds
+        </h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-[#64748B] dark:text-slate-400">
+          Documents without barriers. DocuMinds turns dense files, reports, slides, images, and recordings into clear answers and structured takeaways in seconds.
+        </p>
+      </div>
+
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-slate-200/90 bg-white/90 p-5 shadow-sm backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/85 sm:p-6">
+          <h2 className="font-display text-base font-bold text-[#0F172A] dark:text-white">
+            Built for Fast, Effortless Document Intelligence
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-slate-300">
+            DocuMinds processes PDF, DOCX, TXT, Markdown, CSV, JSON, images, and audio files up to 50MB directly in your browser before sending compact extracted text to AI models. That keeps uploads fast on phones and desktops alike while preserving clarity and structure.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200/90 bg-white/90 p-5 shadow-sm backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/85">
+            <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#1C6BFF] dark:bg-blue-950/60">
+              <Zap className="h-4.5 w-4.5" />
+            </div>
+            <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
+              Instant Summaries &amp; Q&amp;A
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-slate-400">
+              Generate executive summaries, ask targeted questions, and jump straight to the answers hidden inside long documents.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200/90 bg-white/90 p-5 shadow-sm backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/85">
+            <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-[#1C6BFF] dark:bg-blue-950/60">
+              <BarChart3 className="h-4.5 w-4.5" />
+            </div>
+            <h3 className="text-sm font-semibold text-[#0F172A] dark:text-white">
+              Structured Extraction &amp; Insights
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#64748B] dark:text-slate-400">
+              Pull out dates, metrics, entities, risks, and action items formatted cleanly with one-click Copy and `.txt` Download exports.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white/90 px-5 py-4 shadow-sm backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/85">
+          <span className="text-sm font-medium text-[#0F172A] dark:text-white">
+            Ready to analyze a document?
+          </span>
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="min-h-[38px] rounded-full bg-[#1C6BFF] px-5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-[#155DFC]"
+          >
+            Go to Workspace
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PrivacyPolicyView({
+  historyCount,
+  libraryCount,
+  canGoForward,
+  onBack,
+  onForward,
+  onNavigate,
+}: Omit<StaticPageProps, 'onGoHome'>) {
+  return (
+    <div className="mx-auto flex w-full max-w-[780px] flex-col px-4 py-6 sm:px-8 sm:py-10">
+      <PageNavigationBar
+        currentSection="privacy"
+        currentTitle="Privacy Policy"
+        historyCount={historyCount}
+        libraryCount={libraryCount}
+        canGoForward={canGoForward}
+        onBack={onBack}
+        onForward={onForward}
+        onNavigate={onNavigate}
+      />
+
+      <div className="mb-6">
+        <h1 className="font-display text-xl font-bold text-[#0F172A] dark:text-white sm:text-2xl">
+          Privacy Policy
+        </h1>
+        <p className="mt-1.5 text-sm text-[#64748B] dark:text-slate-400">
+          How DocuMinds handles your uploaded documents, analysis history, and device storage.
+        </p>
+      </div>
+
+      <div className="divide-y divide-slate-200/80 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/90 shadow-sm backdrop-blur-sm dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/85">
+        <div className="p-5 sm:p-6">
+          <h2 className="text-sm font-semibold text-[#0F172A] dark:text-white">
+            1. Local File Processing
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-slate-300 sm:text-[13px]">
+            PDF, DOCX, and text files are parsed locally inside your browser before analysis. Only the extracted text or compressed image data required to answer your request is sent over HTTPS to our serverless analysis endpoint.
+          </p>
+        </div>
+
+        <div className="p-5 sm:p-6">
+          <h2 className="text-sm font-semibold text-[#0F172A] dark:text-white">
+            2. Browser-Only Storage &amp; Controls
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-slate-300 sm:text-[13px]">
+            Your Document Library, Analysis History, and workspace preferences are stored locally in your browser&apos;s `localStorage` on your device—not in a public account database. You can disable automatic history saving or clear all saved documents and history anytime in{' '}
+            <button
+              type="button"
+              onClick={() => onNavigate('settings')}
+              className="font-semibold text-[#1C6BFF] hover:underline"
+            >
+              Settings
+            </button>
+            .
+          </p>
+        </div>
+
+        <div className="p-5 sm:p-6">
+          <h2 className="text-sm font-semibold text-[#0F172A] dark:text-white">
+            3. AI Processing &amp; Security
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-slate-300 sm:text-[13px]">
+            Document prompts are processed via server-side API routes so API credentials remain private on the server and are never exposed in browser code. Avoid uploading sensitive personal identifiers unless required for your analysis.
+          </p>
         </div>
       </div>
     </div>

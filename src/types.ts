@@ -1,4 +1,4 @@
-export type NavSection = 'home' | 'history' | 'library' | 'settings';
+export type NavSection = 'home' | 'history' | 'library' | 'settings' | 'about' | 'privacy';
 
 export type AnalysisMode = 'summarize' | 'questions' | 'extract' | 'insights' | 'chat';
 

@@ -18,6 +18,8 @@ import {
   Download,
   ArrowLeft,
   ArrowRight,
+  Info,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   AnalysisMode,
@@ -35,10 +37,13 @@ import {
   InsightsBarsIcon,
   PromptChatIcon,
   SidebarBrandMark,
+  SparkleAccentIcon,
 } from './components/DocuMindIcons';
 import {
+  AboutView,
   HistoryView,
   LibraryView,
+  PrivacyPolicyView,
   SearchModal,
   SettingsView,
   formatBytes,
@@ -67,11 +72,24 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 function parseSectionFromLocation(): NavSection {
   try {
     const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-    if (hash === 'history' || hash === 'library' || hash === 'settings' || hash === 'home') {
+    if (
+      hash === 'history' ||
+      hash === 'library' ||
+      hash === 'settings' ||
+      hash === 'about' ||
+      hash === 'privacy' ||
+      hash === 'home'
+    ) {
       return hash;
     }
     const pathSeg = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
-    if (pathSeg === 'history' || pathSeg === 'library' || pathSeg === 'settings') {
+    if (
+      pathSeg === 'history' ||
+      pathSeg === 'library' ||
+      pathSeg === 'settings' ||
+      pathSeg === 'about' ||
+      pathSeg === 'privacy'
+    ) {
       return pathSeg;
     }
   } catch {
@@ -105,7 +123,13 @@ export default function App() {
     }
   };
 
+  const scrollToTop = () => {
+    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const navigateTo = (section: NavSection) => {
+    scrollToTop();
     if (activeNav === section) return;
     setNavStack((prev) => [...prev, section]);
     setForwardStack([]);
@@ -113,6 +137,7 @@ export default function App() {
   };
 
   const goBack = () => {
+    scrollToTop();
     if (navStack.length > 1) {
       const current = navStack[navStack.length - 1];
       const nextStack = navStack.slice(0, -1);
@@ -128,6 +153,7 @@ export default function App() {
 
   const goForward = () => {
     if (forwardStack.length === 0) return;
+    scrollToTop();
     const [nextSection, ...rest] = forwardStack;
     setForwardStack(rest);
     setNavStack((prev) => [...prev, nextSection]);
@@ -167,6 +193,7 @@ export default function App() {
   const [downloaded, setDownloaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const mainRef = useRef<HTMLElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const promptInputRef = useRef<HTMLInputElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -460,6 +487,21 @@ export default function App() {
     setTimeout(() => setDownloaded(false), 1800);
   };
 
+  const handleFooterFeature = (mode: Exclude<AnalysisMode, 'chat'>) => {
+    const wasAway = activeNav !== 'home';
+    navigateTo('home');
+    setTimeout(
+      () => {
+        if (mode === 'questions' && !activeDocument && !prompt.trim()) {
+          promptInputRef.current?.focus();
+          return;
+        }
+        void runAnalysis(mode);
+      },
+      wasAway ? 80 : 10
+    );
+  };
+
   return (
     <div className="flex min-h-dvh w-full overflow-x-hidden bg-white text-[#0F172A] dark:bg-[#0B1221] dark:text-slate-100">
       <input
@@ -474,7 +516,10 @@ export default function App() {
       />
 
       {/* Main Content Viewport */}
-      <main className="relative flex min-h-dvh w-full flex-1 flex-col overflow-x-hidden overflow-y-auto">
+      <main
+        ref={mainRef}
+        className="relative flex min-h-dvh w-full flex-1 flex-col overflow-x-hidden overflow-y-auto"
+      >
         <SilkyWaveBackdrop />
 
         {/* Responsive Top Header Bar */}
@@ -568,6 +613,8 @@ export default function App() {
                       { id: 'history', label: 'History', icon: History, count: history.length },
                       { id: 'library', label: 'Library', icon: Folder, count: documents.length },
                       { id: 'settings', label: 'Settings', icon: Settings },
+                      { id: 'about', label: 'About Us', icon: Info },
+                      { id: 'privacy', label: 'Privacy Policy', icon: ShieldCheck },
                     ] as Array<{
                       id: NavSection;
                       label: string;
@@ -1000,38 +1047,143 @@ export default function App() {
               onNavigate={navigateTo}
             />
           )}
+
+          {activeNav === 'about' && (
+            <AboutView
+              historyCount={history.length}
+              libraryCount={documents.length}
+              canGoForward={canGoForward}
+              onBack={goBack}
+              onForward={goForward}
+              onNavigate={navigateTo}
+              onGoHome={() => navigateTo('home')}
+            />
+          )}
+
+          {activeNav === 'privacy' && (
+            <PrivacyPolicyView
+              historyCount={history.length}
+              libraryCount={documents.length}
+              canGoForward={canGoForward}
+              onBack={goBack}
+              onForward={goForward}
+              onNavigate={navigateTo}
+            />
+          )}
         </div>
 
-        {/* Subtle Footer Quick-Navigation Bar */}
-        <footer className="relative z-20 mt-auto flex w-full shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 px-4 pt-2 pb-4 text-xs text-[#64748B] dark:text-slate-400">
-          {(
-            [
-              { id: 'home', label: 'Home' },
-              { id: 'history', label: 'History' },
-              { id: 'library', label: 'Library' },
-              { id: 'settings', label: 'Settings' },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => navigateTo(item.id)}
-              className={`rounded-md px-1.5 py-1 transition-colors hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 whitespace-nowrap ${
-                activeNav === item.id
-                  ? 'font-semibold text-[#1C6BFF] dark:text-blue-400'
-                  : 'font-medium'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            className="rounded-md px-1.5 py-1 font-medium transition-colors hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 whitespace-nowrap"
-          >
-            Search
-          </button>
+        {/* Structured Website Footer */}
+        <footer className="relative z-20 mt-auto w-full shrink-0 border-t border-slate-200/80 bg-white/75 backdrop-blur-sm dark:border-slate-800/80 dark:bg-slate-900/75">
+          <div className="mx-auto w-full max-w-[1040px] px-5 pt-10 pb-8 sm:px-8 sm:pt-12 sm:pb-9">
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-10">
+              {/* Brand & Tagline Column */}
+              <div className="md:col-span-6 lg:col-span-6">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('home')}
+                  className="inline-flex items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <SidebarBrandMark className="h-[28px] w-[28px] sm:h-[30px] sm:w-[30px]" />
+                  <span className="font-display text-[19px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-white">
+                    DocuMinds
+                  </span>
+                </button>
+                <p className="mt-3 max-w-[330px] text-[13.5px] leading-[1.6] text-[#475569] dark:text-slate-400">
+                  Documents without barriers.
+                  <br />
+                  A smarter way to summarize, extract, ask questions and gain instant insights.
+                </p>
+              </div>
+
+              {/* Navigate & Features Columns (Resources removed, Privacy Policy moved to Navigate) */}
+              <div className="grid grid-cols-2 gap-8 md:col-span-6 lg:col-span-6 md:justify-items-start">
+                <div className="w-full">
+                  <h2 className="text-[14px] font-bold text-[#0F172A] dark:text-white">
+                    Navigate
+                  </h2>
+                  <ul className="mt-3 space-y-2 text-[13.5px] text-[#475569] dark:text-slate-400">
+                    {(
+                      [
+                        { id: 'home', label: 'Home' },
+                        { id: 'history', label: 'History' },
+                        { id: 'library', label: 'Library' },
+                        { id: 'settings', label: 'Settings' },
+                        { id: 'about', label: 'About Us' },
+                        { id: 'privacy', label: 'Privacy Policy' },
+                      ] as Array<{ id: NavSection; label: string }>
+                    ).map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => navigateTo(item.id)}
+                          className={`text-left transition-colors hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                            activeNav === item.id
+                              ? 'font-semibold text-[#1C6BFF] dark:text-blue-400'
+                              : ''
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="w-full">
+                  <h2 className="text-[14px] font-bold text-[#0F172A] dark:text-white">
+                    Features
+                  </h2>
+                  <ul className="mt-3 space-y-2 text-[13.5px] text-[#475569] dark:text-slate-400">
+                    {(
+                      [
+                        { mode: 'summarize', label: 'Summarize' },
+                        { mode: 'questions', label: 'Ask Questions' },
+                        { mode: 'extract', label: 'Extract Info' },
+                        { mode: 'insights', label: 'Get Insights' },
+                      ] as Array<{ mode: Exclude<AnalysisMode, 'chat'>; label: string }>
+                    ).map((item) => (
+                      <li key={item.mode}>
+                        <button
+                          type="button"
+                          onClick={() => handleFooterFeature(item.mode)}
+                          className="text-left transition-colors hover:text-[#1C6BFF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                        >
+                          {item.label}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            {/* Divider & Bottom Copyright Row */}
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200/80 pt-6 dark:border-slate-800/80">
+              <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#475569] dark:text-slate-400">
+                <button
+                  type="button"
+                  onClick={() => navigateTo('home')}
+                  className="inline-flex items-center gap-2 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <SidebarBrandMark className="h-[22px] w-[22px]" />
+                  <span className="font-display text-[15px] font-bold tracking-[-0.02em] text-[#0F172A] dark:text-white">
+                    DocuMinds
+                  </span>
+                </button>
+                <span aria-hidden="true" className="h-4 w-px bg-slate-300 dark:bg-slate-700" />
+                <span>© 2026 DocuMinds. All rights reserved.</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={scrollToTop}
+                aria-label="Back to top"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#1C6BFF] transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <SparkleAccentIcon className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
         </footer>
       </main>
 
